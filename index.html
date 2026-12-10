@@ -88,7 +88,7 @@ button small{display:block;font:500 12px 'Roboto Mono',ui-monospace,monospace;op
     <div class="stat"><b id="score">0</b><small id="bestline"></small></div>
   </div>
   <div id="stage">
-    <div class="bar"><div id="fill"></div></div>
+    <div class="bar" style="display:none"><div id="fill"></div></div>
     <div id="cw"><div id="card"><div class="tag"><span id="tag"></span><span id="mname"></span></div><p id="txt"></p></div></div>
     <div id="msg" aria-live="polite"></div>
   </div>
@@ -187,10 +187,10 @@ function genFx(){
 }
 function genMy(){if(!deck.length&&S.n>1&&S.n>MY.length)return null;const c=pop(MY);if(S.n>MY.length)return null;return{text:c[0],ans:c[1],why:c[2]}}
 const MODES={
- sort:{n:"Sort Rush",d:"Record it or skip it. Three hearts.",c:"#ff4b5c",lives:3,gen:genSort,opts:["Skip it","Record it"],hints:["no $ figure ←","has a $ figure →"],dur:n=>Math.max(2.4,6.5-n*.12)},
- blitz:{n:"Blitz",d:"45 seconds. Right adds 1s, wrong costs 4s.",c:"#ffb400",clock:45,gen:genSort,opts:["Skip it","Record it"],hints:["no $ figure ←","has a $ figure →"]},
- fx:{n:"Exchange Desk",d:"Convert foreign money to dollars.",c:"#19c37d",lives:3,gen:genFx,dur:n=>Math.max(5,11-n*.25)},
- myth:{n:"Myth Buster",d:"Fact or myth? 12 statements.",c:"#7a5cff",lives:3,gen:genMy,opts:["Myth","Fact"],hints:["false ←","true →"],dur:()=>9}
+ sort:{n:"Sort Rush",d:"Record it or skip it? 4 questions.",c:"#ff4b5c",lives:3,gen:genSort,opts:["Skip it","Record it"],hints:["no $ figure ←","has a $ figure →"]},
+ blitz:{n:"Blitz",d:"4 questions. No timer — just be right.",c:"#ffb400",lives:3,gen:genSort,opts:["Skip it","Record it"],hints:["no $ figure ←","has a $ figure →"]},
+ fx:{n:"Exchange Desk",d:"Convert foreign money to dollars. 4 questions.",c:"#19c37d",lives:3,gen:genFx},
+ myth:{n:"Myth Buster",d:"Fact or myth? 4 statements.",c:"#7a5cff",lives:3,gen:genMy,opts:["Myth","Fact"],hints:["false ←","true →"]}
 };
 let M,K,S,q,raf,tEnd,dur,last,locked=true,total=0,snd=true,view="menu",best={};
 try{best=JSON.parse(localStorage.getItem("uom2"))||{}}catch(e){}
@@ -219,15 +219,16 @@ function start(k){
   show("game");hud();next();
 }
 function next(){
-  S.n++;q=M.gen();if(!q)return end(true);
+  S.n++;if(S.n>4)return end(true);
+  q=M.gen();if(!q)return end(true);
   const o=q.opts||M.opts,B=$("#btns");
   B.className="btns"+(o.length===2?" two":"");
   B.innerHTML=o.map((t,i)=>`<button data-i="${i}">${t}<small>${M.hints?M.hints[i]:"key "+(i+1)}</small></button>`).join("");
-  $("#tag").textContent="Entry #"+S.n;$("#txt").textContent=q.text;
+  $("#tag").textContent="Question "+S.n+" of 4";$("#txt").textContent=q.text;
   const m=$("#msg");m.className="";m.textContent="";
   const c=$("#card");c.className="";void c.offsetWidth;c.className="in";
-  dur=M.dur?M.dur(S.n)*1000:0;locked=false;last=performance.now();tEnd=last+dur;
-  cancelAnimationFrame(raf);raf=requestAnimationFrame(tick);
+  dur=0;locked=false;cancelAnimationFrame(raf);
+  $("#fill").style.width="0%";
 }
 function tick(now){
   const dt=now-last;last=now;let f;
@@ -273,7 +274,7 @@ function end(win){
   show("over");beep(win?880:200,.4,win?"square":"sawtooth");
   $("#otag").textContent=M.n+(win?": all cleared! Your rank:":": books closed. Your rank:");
   $("#rank").textContent=rk;$("#final").textContent=S.score;
-  $("#sub").textContent=(nb&&S.score>0?"New personal best! ":"")+(K==="myth"?"You worked through "+(S.n-(win?1:0))+" statements.":"You put "+fmt(total)+" in the books.");
+  $("#sub").textContent=(nb&&S.score>0?"New personal best! ":"")+"You answered "+(S.n-(win?1:0))+" question"+(S.n-(win?1:0)!==1?"s":"")+"."+((total>0)?" You put "+fmt(total)+" in the books.":"");
   $("#again").focus();
 }
 $("#modes").onclick=e=>{const b=e.target.closest(".mode");if(b)start(b.dataset.k)};
